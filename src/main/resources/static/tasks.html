@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Task Manager - Tasks</title>
+    <style>
+        :root {
+            --bg: #f5f4ff;
+            --card-bg: #ffffff;
+            --primary: #6d4aff;
+            --primary-soft: #efe9ff;
+            --accent: #ffb84d;
+            --danger: #ff6b6b;
+            --text-main: #1f1f3b;
+            --text-muted: #6b6b8c;
+            --border-soft: #e1defa;
+            --radius-lg: 18px;
+            --shadow-soft: 0 12px 35px rgba(26, 24, 60, 0.09);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: radial-gradient(circle at top left, #fdf2ff, #eef1ff 40%, #f7f9ff 100%);
+            color: var(--text-main);
+        }
+
+        /* conteneur principal */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* grosse “carte” blanche au milieu */
+        .app-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-soft);
+            padding: 24px 28px 28px;
+        }
+
+        /* --- HEADER --- */
+
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .app-title {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            margin: 0 0 4px 0;
+        }
+
+        .app-subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin: 0;
+        }
+
+        .user-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: var(--primary-soft);
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .top-actions button,
+        .top-actions a {
+            margin-left: 8px;
+        }
+
+        /* boutons simples arrondis */
+        .btn-chip {
+            border-radius: 999px;
+            border: 1px solid var(--border-soft);
+            background: #fff;
+            padding: 7px 14px;
+            font-size: 13px;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+        }
+        .btn-chip:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        /* --- FORMULAIRE --- */
+
+        h2, h3 {
+            font-size: 18px;
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+
+        .form-card {
+            background: #faf9ff;
+            border-radius: var(--radius-lg);
+            padding: 16px 18px 14px;
+            border: 1px solid var(--border-soft);
+            margin-bottom: 18px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px 18px;
+        }
+
+        .form-grid .full {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        input[type="text"],
+        input[type="date"],
+        input[type="number"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 1px solid #dad7ff;
+            font-size: 14px;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .primary-btn {
+            margin-top: 8px;
+            border: none;
+            background: var(--primary);
+            color: #fff;
+            padding: 9px 16px;
+            border-radius: 999px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .primary-btn:hover {
+            background: #5740d6;
+        }
+
+        /* secondary button (Cancel) */
+        .secondary-btn {
+            margin-top: 8px;
+            border-radius: 999px;
+            border: 1px solid var(--border-soft);
+            background: #fff;
+            padding: 9px 14px;
+            font-size: 13px;
+            cursor: pointer;
+            margin-left: 6px;
+        }
+
+        /* --- STAT LINE (TODO: X | In progress: Y | ...) --- */
+
+        .stats-bar {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin: 4px 0 10px;
+        }
+
+        /* --- BARRE DE FILTRES --- */
+
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 10px;
+            margin: 8px 0 14px;
+            font-size: 13px;
+        }
+
+        .filter-label {
+            font-weight: 600;
+            margin-right: 4px;
+        }
+
+        .pill-group button {
+            border-radius: 999px;
+            border: 1px solid transparent;
+            padding: 5px 11px;
+            font-size: 12px;
+            background: #f3f2ff;
+            cursor: pointer;
+        }
+        .pill-group button.active {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .filter-bar select,
+        .filter-bar input[type="text"] {
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: 1px solid #dddafc;
+            font-size: 12px;
+        }
+
+        /* --- TABLEAU DES TÂCHES --- */
+
+        .table-card {
+            background: #fff;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-soft);
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        thead {
+            background: #f3f2ff;
+        }
+
+        th,
+        td {
+            padding: 8px 10px;
+            text-align: left;
+        }
+
+        thead th {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: var(--text-muted);
+        }
+
+        tbody tr:nth-child(even) {
+            background: #faf9ff;
+        }
+
+        tbody tr:hover {
+            background: #f1edff;
+        }
+
+        tbody tr.overdue {
+            background: #ffecec;
+        }
+
+        /* badges */
+
+        .badge {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .badge-priority-high,
+        .badge.priority-HIGH {
+            background: #ffe5e5;
+            color: #d53c3c;
+        }
+
+        .badge-priority-medium,
+        .badge.priority-MEDIUM {
+            background: #fff1cf;
+            color: #b86d00;
+        }
+
+        .badge-priority-low,
+        .badge.priority-LOW {
+            background: #e6ffde;
+            color: #3b7f2f;
+        }
+
+        .badge-status-todo {
+            background: #f3f2ff;
+            color: #4b35c5;
+        }
+
+        .badge-status-inprogress {
+            background: #e0f2ff;
+            color: #0473b8;
+        }
+
+        .badge-status-done {
+            background: #dffbe8;
+            color: #178344;
+        }
+
+        /* boutons d’actions dans le tableau */
+
+        .action-btn,
+        .btn-small {
+            border-radius: 999px;
+            border: 1px solid #ddd;
+            padding: 3px 8px;
+            font-size: 11px;
+            background: #fff;
+            cursor: pointer;
+            margin-right: 3px;
+        }
+        .action-btn:hover,
+        .btn-small:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        .action-btn.danger,
+        .btn-small.btn-danger {
+            border-color: #ffd5d5;
+            color: #d53c3c;
+        }
+
+        /* --- PANNEAU DÉTAIL --- */
+
+        .details-panel {
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: var(--radius-lg);
+            border: 1px solid #ece9ff;
+            background: #faf9ff;
+            font-size: 13px;
+        }
+
+        .details-title {
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 900px) {
+            body {
+                padding: 10px;
+            }
+
+            .app-card {
+                padding: 18px 16px 20px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                font-size: 13px;
+            }
+        }
+    </style>
+
+</head>
+<body>
+<div class="container">
+    <div class="app-card">
+
+        <!-- HEADER -->
+        <div class="app-header">
+            <div>
+                <h1 class="app-title">Student Task Manager</h1>
+                <p class="app-subtitle">
+                    Logged in as:
+                    <span id="current-user-label" class="user-pill">(loading...)</span>
+                </p>
+            </div>
+            <div class="top-actions">
+                <a href="dashboard.html" class="btn-chip">Go to dashboard</a>
+                <button id="logout-btn" type="button" class="btn-chip">Logout</button>
+            </div>
+        </div>
+
+        <!-- STATUS MESSAGE -->
+        <div id="status" style="margin-bottom:8px;"></div>
+
+        <!-- FORMULAIRE -->
+        <div class="form-card">
+            <h3 id="form-title">Create a new task</h3>
+            <form id="task-form">
+                <input type="hidden" id="editing-task-id">
+
+                <div class="form-grid">
+                    <div class="full">
+                        <label for="title">Title *</label>
+                        <input type="text" id="title" required>
+                    </div>
+
+                    <div class="full">
+                        <label for="description">Description</label>
+                        <textarea id="description" rows="2"></textarea>
+                    </div>
+
+                    <div>
+                        <label for="course">Course</label>
+                        <select id="course">
+                            <option value="">(none)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="assignedTo">Assigned to</label>
+                        <input type="text" id="assignedTo" placeholder="Person responsible">
+                    </div>
+
+                    <div>
+                        <label for="dueDate">Due date</label>
+                        <input type="date" id="dueDate">
+                    </div>
+
+                    <div>
+                        <label for="priority">Priority</label>
+                        <select id="priority">
+                            <option value="LOW">LOW</option>
+                            <option value="MEDIUM" selected>MEDIUM</option>
+                            <option value="HIGH">HIGH</option>
+                        </select>
+                    </div>
+
+                    <!-- Scrum fields -->
+                    <div>
+                        <label for="storyPoints">Story points</label>
+                        <input type="number" id="storyPoints" min="0" step="1" placeholder="e.g. 3">
+                    </div>
+
+                    <div>
+                        <label for="sprintNumber">Sprint number</label>
+                        <input type="number" id="sprintNumber" min="1" step="1" placeholder="e.g. 1">
+                    </div>
+                </div>
+
+                <div style="margin-top:10px;">
+                    <button type="submit" id="task-submit-btn" class="primary-btn">Add task</button>
+                    <button type="button" id="task-cancel-btn" class="secondary-btn" style="display:none;">Cancel edit</button>
+                    <span id="form-message" style="margin-left:10px;font-size:0.85rem;color:#555;"></span>
+                </div>
+            </form>
+        </div>
+
+        <!-- SUMMARY -->
+        <div id="summary" class="stats-bar"></div>
+
+        <!-- FILTERS -->
+        <div id="filters-bar" class="filter-bar">
+            <span class="filter-label">Filter:</span>
+            <div class="pill-group">
+                <button type="button" data-status-filter="ALL" class="active">All</button>
+                <button type="button" data-status-filter="TODO">TODO</button>
+                <button type="button" data-status-filter="IN_PROGRESS">In progress</button>
+                <button type="button" data-status-filter="DONE">Done</button>
+            </div>
+
+            <span class="filter-label">Assigned:</span>
+            <select id="filter-assigned">
+                <option value="ALL">All</option>
+            </select>
+
+            <span class="filter-label">Priority:</span>
+            <select id="filter-priority">
+                <option value="ALL">All</option>
+                <option value="HIGH">HIGH</option>
+                <option value="MEDIUM">MEDIUM</option>
+                <option value="LOW">LOW</option>
+            </select>
+
+            <span class="filter-label">Sort by:</span>
+            <select id="sort-by">
+                <option value="TITLE_ASC">Title (A → Z)</option>
+                <option value="DUE_EARLY_FIRST">Due date (earliest first)</option>
+                <option value="DUE_LATE_FIRST">Due date (latest first)</option>
+                <option value="PRIORITY_HIGH_FIRST">Priority (HIGH → LOW)</option>
+                <option value="STORY_POINTS_HIGH_FIRST">Story points (high → low)</option>
+            </select>
+
+            <span class="filter-label">Search:</span>
+            <input type="text" id="search-title" placeholder="Title contains..." style="width:170px;">
+        </div>
+
+        <!-- TABLEAU -->
+        <div class="table-card">
+            <table id="tasks-table" style="display:none;">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Course</th>
+                    <th>Assigned to</th>
+                    <th>Due date</th>
+                    <th>Priority</th>
+                    <th>Story pts</th>
+                    <th>Sprint</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody id="tasks-body"></tbody>
+            </table>
+        </div>
+
+        <!-- DETAILS -->
+        <div id="details-card" class="details-panel">
+            <div class="details-title">Task details</div>
+            <div id="details-content" style="color:#666;">
+                Select a task title in the table to see its details here.
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const STORAGE_KEY_USER = 'stmCurrentUser';
+    let currentUser = null;
+
+    let allTasks = [];
+    let currentStatusFilter = 'ALL';
+
+    function ensureLoggedIn() {
+        const raw = localStorage.getItem(STORAGE_KEY_USER);
+        if (!raw) {
+            window.location.href = 'login.html';
+            return;
+        }
+        currentUser = JSON.parse(raw);
+        document.getElementById('current-user-label').textContent =
+            currentUser.name + ' (' + currentUser.email + ')';
+
+        const assignedInput = document.getElementById('assignedTo');
+        if (assignedInput && !assignedInput.value) {
+            assignedInput.value = currentUser.name;
+        }
+    }
+
+    document.getElementById('logout-btn').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY_USER);
+        window.location.href = 'login.html';
+    });
+
+    async function loadCourses() {
+        const courseSelect = document.getElementById('course');
+        if (!courseSelect) return;
+
+        try {
+            const response = await fetch('/api/courses');
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+
+            const courses = await response.json();
+            courseSelect.innerHTML = '<option value="">(none)</option>';
+
+            courses.forEach(course => {
+                const opt = document.createElement('option');
+                opt.value = course.id;
+                opt.textContent = course.name;
+                courseSelect.appendChild(opt);
+            });
+        } catch (e) {
+            console.error('Error loading courses', e);
+        }
+    }
+
+    async function loadTasks() {
+        const statusDiv = document.getElementById('status');
+        const summaryDiv = document.getElementById('summary');
+        const table = document.getElementById('tasks-table');
+        const tbody = document.getElementById('tasks-body');
+
+        try {
+            statusDiv.style.color = '#555';
+            statusDiv.textContent = 'Loading tasks...';
+
+            const response = await fetch('/api/tasks');
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+
+            allTasks = await response.json();
+
+            renderTasks();
+
+            const total = allTasks.length;
+            let todo = 0, inProg = 0, done = 0, overdue = 0;
+            const today = new Date();
+            today.setHours(0,0,0,0);
+
+            allTasks.forEach(t => {
+                if (t.status === 'TODO') todo++;
+                else if (t.status === 'IN_PROGRESS') inProg++;
+                else if (t.status === 'DONE') done++;
+
+                if (t.dueDate && t.status !== 'DONE') {
+                    const d = new Date(t.dueDate);
+                    d.setHours(0,0,0,0);
+                    if (d < today) overdue++;
+                }
+            });
+
+            summaryDiv.textContent =
+                `TODO: ${todo} | In progress: ${inProg} | Done: ${done} | Overdue: ${overdue}`;
+
+            statusDiv.style.color = 'green';
+            statusDiv.textContent =
+                `Tasks loaded: ${total} (status: ${currentStatusFilter}, assigned: ${document.getElementById('filter-assigned').value}, priority: ${document.getElementById('filter-priority').value})`;
+
+            table.style.display = total > 0 ? 'table' : 'none';
+
+            populateAssignedFilter();
+
+        } catch (e) {
+            console.error(e);
+            const table = document.getElementById('tasks-table');
+            const summaryDiv = document.getElementById('summary');
+            statusDiv.style.color = 'red';
+            statusDiv.textContent = 'Error loading tasks: ' + e.message;
+            table.style.display = 'none';
+            summaryDiv.textContent = '';
+        }
+    }
+
+    function populateAssignedFilter() {
+        const select = document.getElementById('filter-assigned');
+        const previous = select.value;
+        const names = new Set();
+
+        allTasks.forEach(t => {
+            if (t.assignedTo) names.add(t.assignedTo);
+        });
+
+        select.innerHTML = '<option value="ALL">All</option>';
+        Array.from(names).sort().forEach(name => {
+            const opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = name;
+            select.appendChild(opt);
+        });
+
+        if (Array.from(select.options).some(o => o.value === previous)) {
+            select.value = previous;
+        }
+    }
+
+    function applyFiltersAndSort() {
+        const assignedFilter = document.getElementById('filter-assigned').value;
+        const priorityFilter = document.getElementById('filter-priority').value;
+        const searchText = document.getElementById('search-title').value.toLowerCase();
+        const sortValue = document.getElementById('sort-by').value;
+
+        let list = allTasks.slice();
+
+        if (currentStatusFilter !== 'ALL') {
+            list = list.filter(t => t.status === currentStatusFilter);
+        }
+        if (assignedFilter !== 'ALL') {
+            list = list.filter(t => t.assignedTo === assignedFilter);
+        }
+        if (priorityFilter !== 'ALL') {
+            list = list.filter(t => t.priority === priorityFilter);
+        }
+        if (searchText) {
+            list = list.filter(t => t.title && t.title.toLowerCase().includes(searchText));
+        }
+
+        list.sort((a, b) => {
+            if (sortValue === 'TITLE_ASC') {
+                return (a.title || '').localeCompare(b.title || '');
+            }
+            if (sortValue === 'DUE_EARLY_FIRST') {
+                return dateCompare(a.dueDate, b.dueDate);
+            }
+            if (sortValue === 'DUE_LATE_FIRST') {
+                return -dateCompare(a.dueDate, b.dueDate);
+            }
+            if (sortValue === 'PRIORITY_HIGH_FIRST') {
+                const order = { HIGH: 3, MEDIUM: 2, LOW: 1 };
+                return (order[b.priority] || 0) - (order[a.priority] || 0);
+            }
+            if (sortValue === 'STORY_POINTS_HIGH_FIRST') {
+                const sa = a.storyPoints || 0;
+                const sb = b.storyPoints || 0;
+                return sb - sa;
+            }
+            return 0;
+        });
+
+        return list;
+    }
+
+    function dateCompare(da, db) {
+        if (!da && !db) return 0;
+        if (!da) return 1;
+        if (!db) return -1;
+        const a = new Date(da);
+        const b = new Date(db);
+        return a - b;
+    }
+
+    function renderTasks() {
+        const tbody = document.getElementById('tasks-body');
+        const table = document.getElementById('tasks-table');
+        tbody.innerHTML = '';
+
+        const list = applyFiltersAndSort();
+
+        if (list.length === 0) {
+            table.style.display = 'none';
+            return;
+        }
+        table.style.display = 'table';
+
+        const today = new Date();
+        today.setHours(0,0,0,0);
+
+        list.forEach(task => {
+            const tr = document.createElement('tr');
+
+            let isOverdue = false;
+            if (task.dueDate && task.status !== 'DONE') {
+                const due = new Date(task.dueDate);
+                due.setHours(0,0,0,0);
+                if (due < today) isOverdue = true;
+            }
+            if (isOverdue) tr.classList.add('overdue');
+
+            const tdId = document.createElement('td');
+            tdId.textContent = task.id;
+
+            const tdTitle = document.createElement('td');
+            tdTitle.textContent = task.title;
+            tdTitle.style.cursor = 'pointer';
+            tdTitle.onclick = () => showTaskDetails(task);
+
+            const tdCourse = document.createElement('td');
+            tdCourse.textContent = task.course ? task.course.name : '-';
+
+            const tdAssigned = document.createElement('td');
+            tdAssigned.textContent = task.assignedTo || '-';
+
+            const tdDue = document.createElement('td');
+            tdDue.textContent = task.dueDate || '-';
+
+            const tdPriority = document.createElement('td');
+            const spanP = document.createElement('span');
+            spanP.textContent = task.priority;
+            spanP.className = 'badge priority-' + (task.priority || '');
+            tdPriority.appendChild(spanP);
+
+            const tdStory = document.createElement('td');
+            tdStory.textContent = task.storyPoints != null ? task.storyPoints : '-';
+
+            const tdSprint = document.createElement('td');
+            tdSprint.textContent = task.sprintNumber != null ? task.sprintNumber : '-';
+
+            const tdStatus = document.createElement('td');
+            tdStatus.textContent = task.status;
+            if (task.status === 'DONE') tdStatus.className = 'status-DONE';
+
+            const tdActions = document.createElement('td');
+
+            const btnTodo = document.createElement('button');
+            btnTodo.textContent = 'TODO';
+            btnTodo.className = 'btn-small';
+            btnTodo.onclick = () => updateTaskStatus(task.id, 'TODO');
+
+            const btnInProg = document.createElement('button');
+            btnInProg.textContent = 'In progress';
+            btnInProg.className = 'btn-small';
+            btnInProg.onclick = () => updateTaskStatus(task.id, 'IN_PROGRESS');
+
+            const btnDone = document.createElement('button');
+            btnDone.textContent = 'Done';
+            btnDone.className = 'btn-small';
+            btnDone.onclick = () => updateTaskStatus(task.id, 'DONE');
+
+            const btnEdit = document.createElement('button');
+            btnEdit.textContent = 'Edit';
+            btnEdit.className = 'btn-small';
+            btnEdit.onclick = () => startEditTask(task);
+
+            const btnDelete = document.createElement('button');
+            btnDelete.textContent = 'Delete';
+            btnDelete.className = 'btn-small btn-danger';
+            btnDelete.onclick = () => deleteTask(task.id);
+
+            tdActions.appendChild(btnTodo);
+            tdActions.appendChild(btnInProg);
+            tdActions.appendChild(btnDone);
+            tdActions.appendChild(btnEdit);
+            tdActions.appendChild(btnDelete);
+
+            tr.appendChild(tdId);
+            tr.appendChild(tdTitle);
+            tr.appendChild(tdCourse);
+            tr.appendChild(tdAssigned);
+            tr.appendChild(tdDue);
+            tr.appendChild(tdPriority);
+            tr.appendChild(tdStory);
+            tr.appendChild(tdSprint);
+            tr.appendChild(tdStatus);
+            tr.appendChild(tdActions);
+
+            tbody.appendChild(tr);
+        });
+    }
+
+    function showTaskDetails(task) {
+        const div = document.getElementById('details-content');
+        const courseName = task.course ? task.course.name : '-';
+        const desc = task.description || '(no description)';
+
+        div.innerHTML = `
+            <div><strong>Title:</strong> ${task.title}</div>
+            <div><strong>Course:</strong> ${courseName}</div>
+            <div><strong>Assigned to:</strong> ${task.assignedTo || '-'}</div>
+            <div><strong>Status:</strong> ${task.status}</div>
+            <div><strong>Priority:</strong> ${task.priority}</div>
+            <div><strong>Story points:</strong> ${task.storyPoints != null ? task.storyPoints : '-'}</div>
+            <div><strong>Sprint:</strong> ${task.sprintNumber != null ? task.sprintNumber : '-'}</div>
+            <div><strong>Due date:</strong> ${task.dueDate || '-'}</div>
+            <div style="margin-top:8px;"><strong>Description:</strong></div>
+            <div style="white-space:pre-wrap;margin-top:2px;">${desc}</div>
+        `;
+    }
+
+    async function updateTaskStatus(id, newStatus) {
+        try {
+            const response = await fetch(`/api/tasks/${id}/status?status=${newStatus}`, {
+                method: 'PATCH'
+            });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            await loadTasks();
+        } catch (e) {
+            console.error('Error updating status', e);
+        }
+    }
+
+    async function deleteTask(id) {
+        if (!confirm('Delete this task?')) return;
+        try {
+            const response = await fetch(`/api/tasks/${id}`, { method: 'DELETE' });
+            if (!response.ok && response.status !== 204) {
+                throw new Error('HTTP ' + response.status);
+            }
+            await loadTasks();
+        } catch (e) {
+            console.error('Error deleting task', e);
+        }
+    }
+
+    function startEditTask(task) {
+        document.getElementById('editing-task-id').value = task.id;
+        document.getElementById('form-title').textContent = 'Edit task';
+        document.getElementById('task-submit-btn').textContent = 'Save changes';
+        document.getElementById('task-cancel-btn').style.display = 'inline-block';
+
+        document.getElementById('title').value = task.title || '';
+        document.getElementById('description').value = task.description || '';
+        document.getElementById('assignedTo').value = task.assignedTo || '';
+        document.getElementById('dueDate').value = task.dueDate || '';
+        document.getElementById('priority').value = task.priority || 'MEDIUM';
+        document.getElementById('storyPoints').value =
+            task.storyPoints != null ? task.storyPoints : '';
+        document.getElementById('sprintNumber').value =
+            task.sprintNumber != null ? task.sprintNumber : '';
+
+        const courseSelect = document.getElementById('course');
+        if (task.course && task.course.id) {
+            courseSelect.value = String(task.course.id);
+        } else {
+            courseSelect.value = '';
+        }
+    }
+
+    function resetForm() {
+        const form = document.getElementById('task-form');
+        form.reset();
+        document.getElementById('editing-task-id').value = '';
+        document.getElementById('form-title').textContent = 'Create a new task';
+        document.getElementById('task-submit-btn').textContent = 'Add task';
+        document.getElementById('task-cancel-btn').style.display = 'none';
+
+        if (currentUser) {
+            document.getElementById('assignedTo').value = currentUser.name;
+        }
+        document.getElementById('priority').value = 'MEDIUM';
+    }
+
+    document.getElementById('task-cancel-btn').addEventListener('click', resetForm);
+
+    document.getElementById('task-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const statusDiv = document.getElementById('status');
+
+        const id = document.getElementById('editing-task-id').value || null;
+        const title = document.getElementById('title').value.trim();
+        if (!title) {
+            statusDiv.style.color = 'red';
+            statusDiv.textContent = 'Title is required.';
+            return;
+        }
+
+        const description = document.getElementById('description').value.trim() || null;
+        const assignedTo = document.getElementById('assignedTo').value.trim() || null;
+        const dueDate = document.getElementById('dueDate').value || null;
+        const priority = document.getElementById('priority').value;
+        const storyPointsRaw = document.getElementById('storyPoints').value;
+        const sprintNumberRaw = document.getElementById('sprintNumber').value;
+
+        const storyPoints = storyPointsRaw !== '' ? Number(storyPointsRaw) : null;
+        const sprintNumber = sprintNumberRaw !== '' ? Number(sprintNumberRaw) : null;
+
+        const courseSelect = document.getElementById('course');
+        const courseId = courseSelect.value ? Number(courseSelect.value) : null;
+
+        const payload = {
+            title,
+            description,
+            assignedTo,
+            dueDate,
+            priority,
+            storyPoints,
+            sprintNumber,
+            course: courseId ? { id: courseId } : null
+        };
+
+        statusDiv.style.color = '#555';
+        statusDiv.textContent = id ? 'Updating task...' : 'Creating task...';
+
+        try {
+            const response = await fetch(id ? `/api/tasks/${id}` : '/api/tasks', {
+                method: id ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+
+            await loadTasks();
+            resetForm();
+
+            statusDiv.style.color = 'green';
+            statusDiv.textContent = 'Task saved ✅';
+        } catch (e) {
+            console.error(e);
+            statusDiv.style.color = 'red';
+            statusDiv.textContent = 'Error while saving task: ' + e.message;
+        }
+    });
+
+    document.querySelectorAll('[data-status-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            currentStatusFilter = btn.getAttribute('data-status-filter');
+
+            // mettre à jour le style "active"
+            document.querySelectorAll('[data-status-filter]').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            renderTasks();
+        });
+    });
+
+    document.getElementById('filter-assigned').addEventListener('change', renderTasks);
+    document.getElementById('filter-priority').addEventListener('change', renderTasks);
+    document.getElementById('sort-by').addEventListener('change', renderTasks);
+    document.getElementById('search-title').addEventListener('input', renderTasks);
+
+    document.addEventListener('DOMContentLoaded', () => {
+        ensureLoggedIn();
+        loadCourses();
+        loadTasks();
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>STM Login</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 400px;
+            margin: 60px auto;
+        }
+        h1 { text-align: center; }
+        .card {
+            border: 1px solid #ddd;
+            padding: 16px;
+            border-radius: 4px;
+            background-color: #fafafa;
+        }
+        .row {
+            margin-bottom: 10px;
+        }
+        label {
+            display: block;
+            font-size: 0.9rem;
+            margin-bottom: 4px;
+        }
+        input {
+            width: 100%;
+            padding: 6px 8px;
+            font-size: 0.9rem;
+        }
+        button {
+            padding: 6px 10px;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+        #message {
+            margin-top: 8px;
+            font-size: 0.85rem;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+<h1>Student Task Manager</h1>
+<div class="card">
+    <h3>Login</h3>
+    <p style="font-size:0.9rem;">
+        Demo accounts:
+        <br>student@example.com / password
+        <br>hassan@example.com / password
+    </p>
+    <form id="login-form">
+        <div class="row">
+            <label for="email">Email</label>
+            <input id="email" type="email" required>
+        </div>
+        <div class="row">
+            <label for="password">Password</label>
+            <input id="password" type="password" required>
+        </div>
+        <button type="submit">Login</button>
+        <div id="message"></div>
+    </form>
+</div>
+
+<script>
+    const STORAGE_KEY_USER = 'stmCurrentUser';
+
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value.trim();
+        const msg = document.getElementById('message');
+
+        const accounts = [
+            { email: 'student@example.com', password: 'password', name: 'Test Student' },
+            { email: 'hassan@example.com',  password: 'password', name: 'Hassan' }
+        ];
+
+        const user = accounts.find(a => a.email === email && a.password === password);
+        if (!user) {
+            msg.style.color = 'red';
+            msg.textContent = 'Invalid credentials.';
+            return;
+        }
+
+        localStorage.setItem(STORAGE_KEY_USER, JSON.stringify({
+            email: user.email,
+            name: user.name
+        }));
+
+        msg.style.color = 'green';
+        msg.textContent = 'Login successful, redirecting...';
+        window.location.href = 'tasks.html';
+    });
+</script>
+</body>
+</html>
